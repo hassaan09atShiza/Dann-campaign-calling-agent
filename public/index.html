@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AFL-CIO Outbound Agent — Shiza.ai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inconsolata:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design tokens ─────────────────────────────────────────────── */
+    :root {
+      --bg:            #080910;
+      --bg-deep:       #050607;
+      --bg-card:       rgba(255, 255, 255, 0.035);
+      --bg-input:      rgba(255, 255, 255, 0.05);
+      --bg-input-focus:rgba(255, 255, 255, 0.07);
+
+      --grad-start:    #6645eb;
+      --grad-end:      #d445eb;
+      --gradient:      linear-gradient(84deg, #6645eb, #d445eb);
+      --gradient-dim:  linear-gradient(84deg, rgba(102,69,235,0.2), rgba(212,69,235,0.2));
+
+      --text-primary:  #f0eeff;
+      --text-muted:    #7a7999;
+      --text-faint:    #4a4968;
+
+      --border:        rgba(255, 255, 255, 0.07);
+      --border-focus:  rgba(102, 69, 235, 0.6);
+      --border-glow:   rgba(102, 69, 235, 0.3);
+
+      --red:           #f05060;
+      --red-dim:       rgba(240, 80, 96, 0.15);
+      --green:         #4ade80;
+      --green-dim:     rgba(74, 222, 128, 0.15);
+      --blue:          #60a5fa;
+      --blue-dim:      rgba(96, 165, 250, 0.15);
+      --amber:         #fbbf24;
+      --amber-dim:     rgba(251, 191, 36, 0.15);
+
+      --radius:        12px;
+      --radius-sm:     8px;
+      --radius-xs:     4px;
+
+      --blur:          blur(20px);
+      --shadow-card:   0 4px 24px rgba(0,0,0,0.4), 0 1px 0 rgba(255,255,255,0.05) inset;
+      --shadow-glow:   0 0 40px rgba(102,69,235,0.15);
+      --shadow-btn:    0 4px 20px rgba(102,69,235,0.4);
+    }
+
+    /* ── Reset ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Ambient background glow */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(102,69,235,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Scrollbar ─────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #7352ac; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #9a5dff; }
+    * { scrollbar-width: thin; scrollbar-color: #7352ac transparent; }
+
+    /* ── Header ────────────────────────────────────────────────────── */
+    .site-header {
+      position: relative;
+      z-index: 10;
+      background: rgba(8, 9, 16, 0.8);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-logo {
+      height: 32px;
+      width: auto;
+      display: block;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .header-badge {
+      font-family: 'Inconsolata', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      backdrop-filter: var(--blur);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-faint);
+      transition: background 0.3s;
+      flex-shrink: 0;
+    }
+
+    .live-dot--active {
+      background: var(--grad-start);
+      box-shadow: 0 0 8px rgba(102,69,235,0.8);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(102,69,235,0.6); }
+      50% { box-shadow: 0 0 0 5px rgba(102,69,235,0); }
+    }
+
+    .status-label {
+      font-family: 'Inconsolata', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── Main layout ───────────────────────────────────────────────── */
+    .main-content {
+      position: relative;
+      z-index: 1;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── Cards ─────────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-title {
+      font-family: 'Inconsolata', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title::before {
+      content: '';
+      display: block;
+      width: 16px;
+      height: 2px;
+      background: var(--gradient);
+      border-radius: 1px;
+      flex-shrink: 0;
+    }
+
+    /* ── Error Banner ──────────────────────────────────────────────── */
+    .error-banner {
+      display: none;
+      background: var(--red-dim);
+      border: 1px solid rgba(240,80,96,0.25);
+      border-radius: var(--radius-sm);
+      color: var(--red);
+      font-family: 'Inconsolata', monospace;
+      font-size: 12px;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      animation: slideDown 0.2s ease-out;
+    }
+
+    .error-banner.visible { display: block; }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Form ──────────────────────────────────────────────────────── */
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: 40% 30% calc(30% - 16px);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .field-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+
+    .field-input.mono {
+      font-family: 'Inconsolata', monospace;
+      font-size: 15px;
+    }
+
+    .field-input::placeholder {
+      color: var(--text-faint);
+    }
+
+    .field-input:focus {
+      border-color: var(--border-focus);
+      background: var(--bg-input-focus);
+      box-shadow: 0 0 0 3px rgba(102,69,235,0.12);
+    }
+
+    .field-input.error {
+      border-color: rgba(240,80,96,0.5);
+      box-shadow: 0 0 0 3px rgba(240,80,96,0.08);
+    }
+
+    .field-error {
+      font-family: 'Inconsolata', monospace;
+      font-size: 11px;
+      color: var(--red);
+      min-height: 14px;
+    }
+
+    /* ── Call Button ───────────────────────────────────────────────── */
+    .call-btn {
+      width: 100%;
+      height: 52px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.2s, box-shadow 0.2s, transform 0.1s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .call-btn:active { transform: scale(0.99); }
+
+    .call-btn--idle,
+    .call-btn--calling {
+      background: var(--gradient);
+      color: #fff;
+    }
+
+    .call-btn--idle { box-shadow: var(--shadow-btn); }
+    .call-btn--idle:hover { box-shadow: 0 6px 28px rgba(102,69,235,0.55); }
+
+    .call-btn--calling {
+      opacity: 0.65;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* shimmer effect while connecting */
+    .call-btn--calling::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.12) 50%, transparent 100%);
+      animation: shimmer 1.4s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .call-btn--active {
+      background: linear-gradient(84deg, #c0392b, #e74c3c);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(192,57,43,0.4);
+    }
+
+    .call-btn--active:hover { box-shadow: 0 6px 28px rgba(192,57,43,0.55); }
+
+    .call-btn--ended {
+      background: var(--bg-input);
+      color: var(--text-faint);
+      border: 1px solid var(--border);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .call-active-warning {
+      font-family: 'Inconsolata', monospace;
+      font-size: 11px;
+      color: var(--amber);
+      min-height: 16px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    /* ── Transcript Panel ──────────────────────────────────────────── */
+    .transcript-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .transcript-body {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      height: 280px;
+      overflow-y: auto;
+      padding: 14px;
+      font-family: 'Inconsolata', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .transcript-empty {
+      color: var(--text-faint);
+      text-align: center;
+      margin-top: 108px;
+      font-size: 12px;
+      font-style: italic;
+    }
+
+    .transcript-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .speaker-badge {
+      flex-shrink: 0;
+      font-family: 'Inconsolata', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 99px;
+      margin-top: 3px;
+    }
+
+    .badge-agent {
+      background: linear-gradient(84deg, rgba(102,69,235,0.3), rgba(212,69,235,0.3));
+      color: #c4a8ff;
+      border: 1px solid rgba(102,69,235,0.3);
+    }
+
+    .badge-voter {
+      background: rgba(96,165,250,0.12);
+      color: #93c5fd;
+      border: 1px solid rgba(96,165,250,0.2);
+    }
+
+    .transcript-text {
+      color: var(--text-primary);
+      flex: 1;
+    }
+
+    .transcript-stream-error {
+      color: var(--red);
+      opacity: 0.7;
+      font-style: italic;
+      font-size: 11px;
+      padding: 4px 0;
+    }
+
+    /* ── Intent Bar ────────────────────────────────────────────────── */
+    .intent-bar {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .intent-label {
+      font-family: 'Inconsolata', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      flex-shrink: 0;
+    }
+
+    .intent-chip {
+      font-family: 'Inconsolata', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 3px 10px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+    }
+
+    .intent-chip--positive { background: var(--green-dim); color: var(--green); border-color: rgba(74,222,128,0.25); }
+    .intent-chip--neutral  { background: var(--amber-dim); color: var(--amber); border-color: rgba(251,191,36,0.25); }
+    .intent-chip--negative { background: var(--red-dim);   color: var(--red);   border-color: rgba(240,80,96,0.25); }
+
+    .intent-confidence {
+      margin-left: auto;
+      font-family: 'Inconsolata', monospace;
+      font-size: 10px;
+      color: var(--text-faint);
+    }
+
+    /* ── Outcome Panel ─────────────────────────────────────────────── */
+    .outcome-panel {
+      display: none;
+    }
+
+    .outcome-panel.visible {
+      display: block;
+      animation: slideDown 0.3s ease-out;
+    }
+
+    .outcome-tags-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .outcome-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .outcome-row-label {
+      font-family: 'Inconsolata', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      width: 110px;
+      flex-shrink: 0;
+    }
+
+    .outcome-tag {
+      font-family: 'Inconsolata', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 99px;
+      border: 1px solid transparent;
+    }
+
+    .tag-green   { background: var(--green-dim); color: var(--green); border-color: rgba(74,222,128,0.25); }
+    .tag-amber   { background: var(--amber-dim); color: var(--amber); border-color: rgba(251,191,36,0.25); }
+    .tag-red     { background: var(--red-dim);   color: var(--red);   border-color: rgba(240,80,96,0.25); }
+    .tag-neutral { background: var(--blue-dim);  color: var(--blue);  border-color: rgba(96,165,250,0.25); }
+    .tag-unknown { background: rgba(255,255,255,0.04); color: var(--text-faint); border-color: var(--border); }
+
+    /* ── Action Buttons ────────────────────────────────────────────── */
+    .outcome-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .action-btn {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 9px 18px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    .action-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.15);
+    }
+
+    .action-btn--primary {
+      background: var(--gradient-dim);
+      color: #c4a8ff;
+      border-color: rgba(102,69,235,0.3);
+    }
+
+    .action-btn--primary:hover {
+      background: linear-gradient(84deg, rgba(102,69,235,0.3), rgba(212,69,235,0.3));
+      border-color: rgba(102,69,235,0.5);
+      color: #d4baff;
+    }
+
+    /* ── Divider ───────────────────────────────────────────────────── */
+    .grad-divider {
+      height: 1px;
+      background: var(--gradient);
+      opacity: 0.15;
+      border-radius: 1px;
+      margin: 0 0 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <header class="site-header">
+    <img src="/shiza-logo-dark.png" alt="Shiza.ai" class="header-logo">
+    <div class="header-right">
+      <span class="header-badge">AFL-CIO Outbound</span>
+      <div class="status-pill">
+        <span class="live-dot" id="live-indicator"></span>
+        <span class="status-label" id="status-label">Idle</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main ────────────────────────────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- ── Form Card ───────────────────────────────────────────────────── -->
+    <div class="card">
+      <div class="card-title">Voter Context</div>
+
+      <div class="error-banner" id="error-banner"></div>
+
+      <div class="form-row-2">
+        <div class="field-group">
+          <label class="field-label" for="voter-name">Voter Name</label>
+          <input class="field-input" id="voter-name" type="text" placeholder="Sarah Mitchell" autocomplete="off">
+          <span class="field-error" id="voter-name-error"></span>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="phone-number">Phone Number</label>
+          <input class="field-input mono" id="phone-number" type="tel" placeholder="+13125550194" autocomplete="off">
+          <span class="field-error" id="phone-error"></span>
+        </div>
+      </div>
+
+      <div class="form-row-3">
+        <div class="field-group">
+          <label class="field-label" for="candidate-name">Candidate</label>
+          <input class="field-input" id="candidate-name" type="text" placeholder="Lisa Carter" autocomplete="off">
+          <span class="field-error" id="candidate-error"></span>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="office">Office</label>
+          <input class="field-input" id="office" type="text" placeholder="State Senate" autocomplete="off">
+          <span class="field-error" id="office-error"></span>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="district">District</label>
+          <input class="field-input" id="district" type="text" placeholder="14th District" autocomplete="off">
+          <span class="field-error" id="district-error"></span>
+        </div>
+      </div>
+
+      <button class="call-btn call-btn--idle" id="call-btn">Initiate Call</button>
+      <div class="call-active-warning" id="call-active-warning"></div>
+    </div>
+
+    <!-- ── Transcript Card ─────────────────────────────────────────────── -->
+    <div class="card">
+      <div class="transcript-header">
+        <div class="card-title" style="margin-bottom:0">Live Transcript</div>
+      </div>
+
+      <div class="transcript-body" id="transcript-body">
+        <div class="transcript-empty" id="transcript-empty">Transcript will appear here once call connects</div>
+      </div>
+
+      <div class="intent-bar">
+        <span class="intent-label">Intent</span>
+        <span class="intent-chip" id="intent-chip">—</span>
+        <span class="intent-confidence" id="intent-confidence"></span>
+      </div>
+    </div>
+
+    <!-- ── Outcome Card ────────────────────────────────────────────────── -->
+    <div class="card outcome-panel" id="outcome-panel">
+      <div class="card-title">Call Outcome</div>
+      <div class="grad-divider"></div>
+      <div class="outcome-tags-grid" id="outcome-tags"></div>
+      <div class="outcome-actions">
+        <button class="action-btn" id="export-btn">Export CSV</button>
+        <button class="action-btn action-btn--primary" id="next-call-btn">Next Call →</button>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // ── State ─────────────────────────────────────────────────────────────────
+    let callState = 'idle';
+    let currentConversationId = null;
+    let monitorWs = null;
+    let callTimerInterval = null;
+    let callSeconds = 0;
+    let errorDismissTimer = null;
+    let currentOutcomeData = null;
+
+    // ── DOM refs ──────────────────────────────────────────────────────────────
+    const callBtn         = document.getElementById('call-btn');
+    const statusLabel     = document.getElementById('status-label');
+    const liveIndicator   = document.getElementById('live-indicator');
+    const transcriptBody  = document.getElementById('transcript-body');
+    const transcriptEmpty = document.getElementById('transcript-empty');
+    const intentChip      = document.getElementById('intent-chip');
+    const intentConf      = document.getElementById('intent-confidence');
+    const outcomePanel    = document.getElementById('outcome-panel');
+    const outcomeTags     = document.getElementById('outcome-tags');
+    const errorBanner     = document.getElementById('error-banner');
+    const activeWarning   = document.getElementById('call-active-warning');
+    const exportBtn       = document.getElementById('export-btn');
+    const nextCallBtn     = document.getElementById('next-call-btn');
+
+    const voterNameInput  = document.getElementById('voter-name');
+    const phoneInput      = document.getElementById('phone-number');
+    const candidateInput  = document.getElementById('candidate-name');
+    const officeInput     = document.getElementById('office');
+    const districtInput   = document.getElementById('district');
+
+    const voterNameError  = document.getElementById('voter-name-error');
+    const phoneError      = document.getElementById('phone-error');
+    const candidateError  = document.getElementById('candidate-error');
+    const officeError     = document.getElementById('office-error');
+    const districtError   = document.getElementById('district-error');
+
+    // ── State machine ─────────────────────────────────────────────────────────
+    function setState(newState) {
+      callState = newState;
+      renderState();
+    }
+
+    function renderState() {
+      callBtn.classList.remove('call-btn--idle','call-btn--calling','call-btn--active','call-btn--ended');
+
+      switch (callState) {
+        case 'idle':
+          callBtn.textContent = 'Initiate Call';
+          callBtn.disabled = false;
+          callBtn.classList.add('call-btn--idle');
+          statusLabel.textContent = 'Idle';
+          liveIndicator.classList.remove('live-dot--active');
+          stopTimer();
+          break;
+
+        case 'calling':
+          callBtn.textContent = 'Connecting...';
+          callBtn.disabled = true;
+          callBtn.classList.add('call-btn--calling');
+          statusLabel.textContent = 'Connecting';
+          liveIndicator.classList.remove('live-dot--active');
+          break;
+
+        case 'active':
+          callBtn.textContent = 'End Call — 0:00';
+          callBtn.disabled = false;
+          callBtn.classList.add('call-btn--active');
+          statusLabel.textContent = 'Live';
+          liveIndicator.classList.add('live-dot--active');
+          startTimer();
+          break;
+
+        case 'ended':
+          callBtn.textContent = 'Call Ended';
+          callBtn.disabled = true;
+          callBtn.classList.add('call-btn--ended');
+          statusLabel.textContent = 'Ended';
+          liveIndicator.classList.remove('live-dot--active');
+          stopTimer();
+          break;
+      }
+    }
+
+    // ── Timer ─────────────────────────────────────────────────────────────────
+    function startTimer() {
+      if (callTimerInterval) return;
+      callSeconds = 0;
+      callTimerInterval = setInterval(() => {
+        callSeconds++;
+        const m = Math.floor(callSeconds / 60);
+        const s = String(callSeconds % 60).padStart(2, '0');
+        callBtn.textContent = `End Call — ${m}:${s}`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
+      callSeconds = 0;
+    }
+
+    // ── Error Banner ──────────────────────────────────────────────────────────
+    function showError(msg) {
+      if (errorDismissTimer) clearTimeout(errorDismissTimer);
+      errorBanner.textContent = msg;
+      errorBanner.classList.add('visible');
+      errorDismissTimer = setTimeout(() => {
+        errorBanner.classList.remove('visible');
+        errorDismissTimer = null;
+      }, 6000);
+    }
+
+    function clearError() {
+      if (errorDismissTimer) clearTimeout(errorDismissTimer);
+      errorBanner.classList.remove('visible');
+    }
+
+    // ── Field errors ──────────────────────────────────────────────────────────
+    function clearFieldErrors() {
+      [voterNameError, phoneError, candidateError, officeError, districtError].forEach(e => { e.textContent = ''; });
+      [voterNameInput, phoneInput, candidateInput, officeInput, districtInput].forEach(i => i.classList.remove('error'));
+    }
+
+    // ── Phone sanitization ────────────────────────────────────────────────────
+    function sanitizePhone(raw) {
+      let cleaned = raw.replace(/[\s\-().]/g, '');
+      if (/^\d{10}$/.test(cleaned)) cleaned = '+1' + cleaned;
+      return cleaned;
+    }
+
+    // ── Validation ────────────────────────────────────────────────────────────
+    function validateForm() {
+      clearFieldErrors();
+      let valid = true;
+
+      if (!voterNameInput.value.trim()) {
+        voterNameError.textContent = 'Required';
+        voterNameInput.classList.add('error');
+        voterNameInput.focus();
+        valid = false;
+      }
+
+      const rawPhone = phoneInput.value.trim();
+      if (!rawPhone) {
+        phoneError.textContent = 'Required';
+        phoneInput.classList.add('error');
+        if (valid) phoneInput.focus();
+        valid = false;
+      } else {
+        const san = sanitizePhone(rawPhone);
+        if (!san.startsWith('+') || san.slice(1).replace(/\D/g,'').length < 10) {
+          phoneError.textContent = 'Include country code, e.g. +1…';
+          phoneInput.classList.add('error');
+          if (valid) phoneInput.focus();
+          valid = false;
+        }
+      }
+
+      if (!candidateInput.value.trim()) {
+        candidateError.textContent = 'Required';
+        candidateInput.classList.add('error');
+        valid = false;
+      }
+      if (!officeInput.value.trim()) {
+        officeError.textContent = 'Required';
+        officeInput.classList.add('error');
+        valid = false;
+      }
+      if (!districtInput.value.trim()) {
+        districtError.textContent = 'Required';
+        districtInput.classList.add('error');
+        valid = false;
+      }
+
+      return valid;
+    }
+
+    // ── Call ──────────────────────────────────────────────────────────────────
+    callBtn.addEventListener('click', async () => {
+      if (callState === 'active') { endCallLocally(); return; }
+      if (callState !== 'idle') return;
+
+      clearError();
+      if (!validateForm()) return;
+      activeWarning.textContent = '';
+
+      const phone = sanitizePhone(phoneInput.value.trim());
+      setState('calling');
+
+      let data;
+      try {
+        const res = await fetch('/call', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            voter_name:     voterNameInput.value.trim(),
+            phone_number:   phone,
+            candidate_name: candidateInput.value.trim(),
+            office:         officeInput.value.trim(),
+            district:       districtInput.value.trim(),
+            agent_name:     'Mike',
+          }),
+        });
+        data = await res.json();
+      } catch {
+        showError('Network error — could not reach server');
+        setState('idle');
+        return;
+      }
+
+      if (!data.success) {
+        showError('Call failed: ' + (data.error || 'Unknown error'));
+        setState('idle');
+        return;
+      }
+
+      currentConversationId = data.conversation_id;
+      currentOutcomeData = null;
+      clearTranscript();
+      connectMonitor(currentConversationId);
+    });
+
+    // ── Monitor WebSocket ─────────────────────────────────────────────────────
+    function connectMonitor(conversationId) {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      monitorWs = new WebSocket(`${proto}://${location.host}/call/${conversationId}/monitor`);
+
+      monitorWs.addEventListener('open', () => {
+        if (callState === 'calling') setState('active');
+      });
+
+      monitorWs.addEventListener('message', (event) => {
+        let msg;
+        try { msg = JSON.parse(event.data); } catch { return; }
+        handleMonitorMessage(msg);
+      });
+
+      monitorWs.addEventListener('error', () => {
+        appendStreamError('[Stream Error] Could not connect to live transcript');
+        if (callState === 'calling') setState('active');
+      });
+
+      monitorWs.addEventListener('close', () => {
+        if (callState === 'active') appendStreamError('Transcript stream interrupted');
+      });
+    }
+
+    function handleMonitorMessage(msg) {
+      const type = msg.type || '';
+
+      if (type === 'monitor_error') { appendStreamError('[Stream Error] Could not connect to monitoring stream'); return; }
+      if (type === 'monitor_closed') { appendStreamError('Transcript stream interrupted'); return; }
+      if (type === 'call_ended') {
+        currentOutcomeData = msg.data;
+        renderOutcomePanel(msg.data);
+        setState('ended');
+        return;
+      }
+
+      if (callState === 'calling') setState('active');
+
+      if (type === 'agent_response' && msg.agent_response_event) {
+        const t = msg.agent_response_event.agent_response;
+        if (t) appendTranscriptRow('agent', t);
+      } else if (type === 'user_transcript' && msg.user_transcription_event) {
+        const t = msg.user_transcription_event.user_transcript;
+        if (t) appendTranscriptRow('voter', t);
+      } else if (type === 'transcript') {
+        const speaker = (msg.speaker || '').toLowerCase();
+        const t = msg.message || msg.text || '';
+        if (t) appendTranscriptRow(speaker === 'user' ? 'voter' : 'agent', t);
+      } else if (msg.intent || msg.classification) {
+        updateIntent(msg.intent || msg.classification, msg.confidence);
+      }
+    }
+
+    // ── Transcript ────────────────────────────────────────────────────────────
+    function clearTranscript() {
+      transcriptBody.innerHTML = '';
+      transcriptBody.appendChild(transcriptEmpty);
+      transcriptEmpty.style.display = 'block';
+    }
+
+    function appendTranscriptRow(speaker, text) {
+      transcriptEmpty.style.display = 'none';
+      const row = document.createElement('div');
+      row.className = 'transcript-row';
+
+      const badge = document.createElement('span');
+      badge.className = `speaker-badge ${speaker === 'agent' ? 'badge-agent' : 'badge-voter'}`;
+      badge.textContent = speaker === 'agent' ? 'Agent' : 'Voter';
+
+      const span = document.createElement('span');
+      span.className = 'transcript-text';
+      span.textContent = text;
+
+      row.appendChild(badge);
+      row.appendChild(span);
+      transcriptBody.appendChild(row);
+      transcriptBody.scrollTop = transcriptBody.scrollHeight;
+    }
+
+    function appendStreamError(msg) {
+      transcriptEmpty.style.display = 'none';
+      const el = document.createElement('div');
+      el.className = 'transcript-stream-error';
+      el.textContent = msg;
+      transcriptBody.appendChild(el);
+      transcriptBody.scrollTop = transcriptBody.scrollHeight;
+    }
+
+    // ── Intent ────────────────────────────────────────────────────────────────
+    function updateIntent(label, confidence) {
+      if (!label) return;
+      intentChip.textContent = label;
+      intentChip.className = 'intent-chip';
+      const l = label.toLowerCase();
+      if (/positive|support|yes|favor/.test(l))       intentChip.classList.add('intent-chip--positive');
+      else if (/negative|oppose|resist|no/.test(l))   intentChip.classList.add('intent-chip--negative');
+      else                                             intentChip.classList.add('intent-chip--neutral');
+      if (confidence != null) intentConf.textContent = `${Math.round(confidence * 100)}% confidence`;
+    }
+
+    // ── Outcome ───────────────────────────────────────────────────────────────
+    function tagColor(value) {
+      if (!value) return 'tag-unknown';
+      const v = value.toLowerCase();
+      if (/register|support|yes|positive|definit|strong/.test(v)) return 'tag-green';
+      if (/unknown|undecided|maybe|neutral/.test(v))               return 'tag-amber';
+      if (/not.register|oppose|no|negative|refuse|wrong/.test(v))  return 'tag-red';
+      return 'tag-neutral';
+    }
+
+    function renderOutcomePanel(data) {
+      outcomeTags.innerHTML = '';
+      const dc = data.data_collection || {};
+      const rows = [
+        { label: 'Voter Status',  key: 'voter_status' },
+        { label: 'Support Level', key: 'support_level' },
+        { label: 'Vote Intent',   key: 'vote_intent' },
+        { label: 'Sentiment',     key: 'sentiment' },
+      ];
+      rows.forEach(({ label, key }) => {
+        const entry = dc[key];
+        const value = entry?.value || entry || null;
+        const row = document.createElement('div');
+        row.className = 'outcome-row';
+        const lbl = document.createElement('span');
+        lbl.className = 'outcome-row-label';
+        lbl.textContent = label;
+        const pill = document.createElement('span');
+        pill.className = `outcome-tag ${value ? tagColor(value) : 'tag-unknown'}`;
+        pill.textContent = value ? String(value) : '—';
+        row.appendChild(lbl);
+        row.appendChild(pill);
+        outcomeTags.appendChild(row);
+      });
+      outcomePanel.classList.add('visible');
+    }
+
+    // ── End call ──────────────────────────────────────────────────────────────
+    function endCallLocally() {
+      if (monitorWs && monitorWs.readyState === WebSocket.OPEN) monitorWs.close();
+      monitorWs = null;
+      setState('ended');
+    }
+
+    // ── Next Call ─────────────────────────────────────────────────────────────
+    nextCallBtn.addEventListener('click', () => {
+      if (callState === 'active' || callState === 'calling') {
+        activeWarning.textContent = 'Call still active — end it first.';
+        return;
+      }
+      activeWarning.textContent = '';
+      clearError();
+      clearFieldErrors();
+      clearTranscript();
+      outcomePanel.classList.remove('visible');
+      outcomeTags.innerHTML = '';
+      intentChip.textContent = '—';
+      intentChip.className = 'intent-chip';
+      intentConf.textContent = '';
+      [voterNameInput, phoneInput, candidateInput, officeInput, districtInput].forEach(i => { i.value = ''; });
+      if (monitorWs) { monitorWs.close(); monitorWs = null; }
+      currentConversationId = null;
+      currentOutcomeData = null;
+      setState('idle');
+    });
+
+    // ── Export CSV ────────────────────────────────────────────────────────────
+    exportBtn.addEventListener('click', () => {
+      if (!currentOutcomeData) return;
+      const dc = currentOutcomeData.data_collection || {};
+      const get = (k) => { const e = dc[k]; return e?.value || e || '—'; };
+      const headers = ['conversation_id','voter_name','phone','candidate','office','district','voter_status','support_level','vote_intent','sentiment','call_successful'];
+      const values  = [
+        currentConversationId || '—',
+        voterNameInput.value || '—',
+        phoneInput.value || '—',
+        candidateInput.value || '—',
+        officeInput.value || '—',
+        districtInput.value || '—',
+        get('voter_status'), get('support_level'), get('vote_intent'), get('sentiment'),
+        currentOutcomeData.call_successful ?? '—',
+      ];
+      const esc = (v) => `"${String(v).replace(/"/g,'""')}"`;
+      const csv = [headers.map(esc).join(','), values.map(esc).join(',')].join('\n');
+      const a = Object.assign(document.createElement('a'), {
+        href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })),
+        download: `call-${currentConversationId}-${Date.now()}.csv`,
+      });
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // ── Clear field errors on input ───────────────────────────────────────────
+    [[voterNameInput, voterNameError],[phoneInput, phoneError],[candidateInput, candidateError],
+     [officeInput, officeError],[districtInput, districtError]].forEach(([inp, err]) => {
+      inp.addEventListener('input', () => { inp.classList.remove('error'); err.textContent = ''; });
+    });
+
+    renderState();
+  </script>
+</body>
+</html>
